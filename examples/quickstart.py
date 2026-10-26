@@ -1,3 +1,5 @@
+"""Minimal forward-pass and generation demo for GPT and the seq2seq Transformer (random weights)."""
+
 import torch
 
 from transformer import GPT, Transformer, TransformerConfig
@@ -5,6 +7,7 @@ from transformer.generation import Generator, Sampler
 
 
 def run_gpt_example():
+    """Build a LLaMA-style GPT (RoPE, RMSNorm, SwiGLU), run a forward pass and sample tokens."""
     config = TransformerConfig(
         vocab_size=1000,
         d_model=128,
@@ -28,6 +31,7 @@ def run_gpt_example():
 
 
 def run_seq2seq_example():
+    """Build a classic encoder-decoder Transformer and run a teacher-forced forward pass."""
     config = TransformerConfig(
         vocab_size=1000,
         d_model=128,

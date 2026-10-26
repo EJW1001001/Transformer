@@ -1,4 +1,10 @@
-"""Toy seq2seq task: the model learns to reverse a sequence of symbols."""
+"""Toy seq2seq task: the model learns to reverse a sequence of symbols.
+
+Run ``python examples/train_seq2seq.py --help`` for options; ``--epochs 1 --steps-per-epoch 5``
+is a fast smoke test.
+"""
+
+import argparse
 import random
 
 import torch
@@ -15,11 +21,13 @@ STEPS_PER_EPOCH, EPOCHS = 50, 12
 
 
 def pad(rows):
+    """Right-pad a list of id lists with ``PAD`` into a ``(batch, max_len)`` tensor."""
     width = max(len(r) for r in rows)
     return torch.tensor([r + [PAD] * (width - len(r)) for r in rows])
 
 
 def make_batch(rng, batch_size=64):
+    """Random sequences and their reversals as ``(src, tgt_in, tgt_out)``."""
     src, tgt_in, tgt_out = [], [], []
     for _ in range(batch_size):
         seq = [rng.randrange(FIRST_SYMBOL, FIRST_SYMBOL + N_SYMBOLS) for _ in range(rng.randint(2, 8))]
@@ -30,16 +38,31 @@ def make_batch(rng, batch_size=64):
     return pad(src), pad(tgt_in), pad(tgt_out)
 
 
-def main():
+def parse_args(argv=None) -> argparse.Namespace:
+    """Command-line options; defaults reproduce the original example."""
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--epochs", type=int, default=EPOCHS)
+    parser.add_argument("--steps-per-epoch", type=int, default=STEPS_PER_EPOCH)
+    parser.add_argument("--batch-size", type=int, default=64)
+    parser.add_argument("--d-model", type=int, default=64)
+    parser.add_argument("--n-layers", type=int, default=2)
+    parser.add_argument("--n-heads", type=int, default=4)
+    parser.add_argument("--d-ff", type=int, default=128)
+    return parser.parse_args(argv)
+
+
+def main(argv=None):
+    """Train on the reversal task, evaluate and decode two examples greedily."""
+    args = parse_args(argv)
     torch.manual_seed(0)
     rng = random.Random(0)
 
     config = TransformerConfig(
         vocab_size=FIRST_SYMBOL + N_SYMBOLS,
-        d_model=64,
-        n_layers=2,
-        n_heads=4,
-        d_ff=128,
+        d_model=args.d_model,
+        n_layers=args.n_layers,
+        n_heads=args.n_heads,
+        d_ff=args.d_ff,
         max_seq_len=32,
         dropout=0.0,
         pad_token_id=PAD,
@@ -47,13 +70,13 @@ def main():
     model = Transformer(config)
     print(f"parameters: {count_parameters(model):,}")
 
-    train_data = [make_batch(rng) for _ in range(STEPS_PER_EPOCH)]
-    val_data = [make_batch(rng) for _ in range(5)]
+    train_data = [make_batch(rng, args.batch_size) for _ in range(args.steps_per_epoch)]
+    val_data = [make_batch(rng, args.batch_size) for _ in range(5)]
 
     loss_fn = Loss(pad_token_id=PAD)
-    optimizer = Optimizer(model.parameters(), lr=2e-3, warmup_steps=50, total_steps=EPOCHS * STEPS_PER_EPOCH)
+    optimizer = Optimizer(model.parameters(), lr=2e-3, warmup_steps=50, total_steps=args.epochs * args.steps_per_epoch)
     trainer = Trainer(model, optimizer, loss_fn, device=torch.device("cpu"))
-    trainer.fit(train_data, epochs=EPOCHS, val_loader=val_data)
+    trainer.fit(train_data, epochs=args.epochs, val_loader=val_data)
 
     metrics = Evaluator(model, loss_fn, device=torch.device("cpu")).evaluate(val_data)
     print("val:", {k: round(v, 4) for k, v in metrics.items()})
