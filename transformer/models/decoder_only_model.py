@@ -1,3 +1,5 @@
+"""Decoder-only stack (GPT body, without the LM head)."""
+
 from typing import List, Optional
 
 import torch
@@ -11,6 +13,9 @@ from .utils import init_weights
 
 
 class DecoderOnlyModel(nn.Module):
+    """Token embedding + positional encoding + causal :class:`~transformer.decoder.Decoder`
+    without cross-attention."""
+
     def __init__(self, config: TransformerConfig):
         super().__init__()
         self.config = config
@@ -26,6 +31,17 @@ class DecoderOnlyModel(nn.Module):
         kv_caches: Optional[List] = None,
         start_pos: int = 0,
     ) -> torch.Tensor:
+        """Compute hidden states.
+
+        Args:
+            input_ids: ``(batch, seq)`` token ids (only the new tokens when using caches).
+            attention_mask: Optional ``(batch, start_pos + seq)`` padding mask (1 = keep).
+            kv_caches: One :class:`~transformer.generation.KVCache` per layer, or ``None``.
+            start_pos: Absolute position of ``input_ids[:, 0]``.
+
+        Returns:
+            ``(batch, seq, d_model)`` hidden states.
+        """
         x = self.token_embedding(input_ids)
         if self.positional_encoding is not None:
             x = self.positional_encoding(x, start_pos=start_pos)

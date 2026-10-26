@@ -1,3 +1,5 @@
+"""Minimal training loop with gradient clipping, validation and checkpointing."""
+
 import dataclasses
 from typing import Callable, Dict, Iterable, List, Optional
 
@@ -10,6 +12,19 @@ from .optimizer import Optimizer
 
 
 class Trainer:
+    """Train a GPT or seq2seq model on an iterable of batches.
+
+    Batches follow :func:`~transformer.training.batch.forward_batch`: ``(inputs, targets)`` for
+    decoder-only models or ``(src, tgt_in, tgt_out)`` for encoder-decoder models.
+
+    Args:
+        model: Model to train (moved to ``device``).
+        optimizer: :class:`~transformer.training.Optimizer`.
+        loss_fn: :class:`~transformer.training.Loss`.
+        device: Defaults to CUDA when available, else CPU.
+        grad_clip: Max global gradient norm, or ``None`` to disable clipping.
+    """
+
     def __init__(
         self,
         model: nn.Module,
@@ -26,6 +41,7 @@ class Trainer:
         self.model.to(self.device)
 
     def train_step(self, batch) -> float:
+        """One optimization step; returns the batch loss."""
         self.model.train()
         logits, targets = forward_batch(self.model, batch, self.device)
         loss = self.loss_fn(logits, targets)
@@ -39,6 +55,10 @@ class Trainer:
         return loss.item()
 
     def train_epoch(self, dataloader: Iterable, log_every: int = 100, log_fn: Optional[Callable] = None) -> float:
+        """One pass over ``dataloader``; returns the mean batch loss.
+
+        ``log_fn(i, loss)`` is called every ``log_every`` batches when given.
+        """
         total_loss = 0.0
         n_batches = 0
 
@@ -54,6 +74,7 @@ class Trainer:
 
     @torch.no_grad()
     def evaluate(self, dataloader: Iterable) -> float:
+        """Mean batch loss over ``dataloader`` in eval mode, without gradients."""
         self.model.eval()
         total_loss = 0.0
         n_batches = 0
@@ -96,6 +117,7 @@ class Trainer:
         return history
 
     def save_checkpoint(self, path: str):
+        """Save model and optimizer state plus the config (as a dict) with ``torch.save``."""
         config = getattr(self.model, "config", None)
         torch.save(
             {
@@ -107,6 +129,7 @@ class Trainer:
         )
 
     def load_checkpoint(self, path: str):
+        """Restore model and optimizer state written by :meth:`save_checkpoint`."""
         checkpoint = torch.load(path, map_location=self.device)
         self.model.load_state_dict(checkpoint["model"])
         self.optimizer.load_state_dict(checkpoint["optimizer"])

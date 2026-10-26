@@ -1,3 +1,5 @@
+"""Evaluation: token-weighted loss, perplexity and accuracy."""
+
 from .evaluator import Evaluator
 from .metrics import Metrics
 

@@ -1,3 +1,5 @@
+"""Attention layers: scaled dot-product core, multi-head / grouped-query, self, causal and cross."""
+
 from .attention import Attention
 from .causal_self_attention import CausalSelfAttention
 from .cross_attention import CrossAttention

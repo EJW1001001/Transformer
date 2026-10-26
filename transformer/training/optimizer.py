@@ -1,3 +1,5 @@
+"""AdamW wrapper with warmup + cosine learning-rate schedule."""
+
 import math
 from typing import Optional
 
@@ -35,6 +37,7 @@ class Optimizer:
         self.step_num = 0
 
     def lr_at(self, step: int) -> float:
+        """Learning rate for 1-based optimizer ``step``."""
         if self.warmup_steps > 0 and step <= self.warmup_steps:
             return self.base_lr * step / self.warmup_steps
         if self.total_steps is None:
@@ -44,6 +47,7 @@ class Optimizer:
         return self.min_lr + 0.5 * (self.base_lr - self.min_lr) * (1 + math.cos(math.pi * progress))
 
     def step(self):
+        """Advance the schedule, set the learning rate, then take an optimizer step."""
         self.step_num += 1
         lr = self.lr_at(self.step_num)
         for group in self.optimizer.param_groups:
@@ -51,15 +55,19 @@ class Optimizer:
         self.optimizer.step()
 
     def zero_grad(self):
+        """Clear gradients (``set_to_none=True``)."""
         self.optimizer.zero_grad(set_to_none=True)
 
     @property
     def lr(self) -> float:
+        """Current learning rate."""
         return self.optimizer.param_groups[0]["lr"]
 
     def state_dict(self) -> dict:
+        """AdamW state plus the schedule step counter."""
         return {"optimizer": self.optimizer.state_dict(), "step_num": self.step_num}
 
     def load_state_dict(self, state: dict):
+        """Inverse of :meth:`state_dict`."""
         self.optimizer.load_state_dict(state["optimizer"])
         self.step_num = state["step_num"]

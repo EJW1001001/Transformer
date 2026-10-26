@@ -1,3 +1,5 @@
+"""Autoregressive generation loop for GPT and encoder-decoder models."""
+
 from typing import Optional
 
 import torch
@@ -12,6 +14,19 @@ class Generator:
     Decoder-only: `input_ids` is the prompt; the returned tensor is prompt + generated tokens.
     Encoder-decoder: `input_ids` is the source; the returned tensor is <bos> + generated target tokens.
     Sequences that emit `eos_token_id` are padded with `pad_token_id` until the whole batch is done.
+
+    With ``use_cache=True`` the prompt is processed once and then one token per step, using a
+    :class:`KVCache` per decoder layer (and a :class:`CrossAttentionCache` per layer for seq2seq,
+    so the encoder memory is projected only once). Greedy outputs are identical with and
+    without the cache; this is covered by the test-suite.
+
+    Args:
+        model: A :class:`~transformer.GPT` or :class:`~transformer.Transformer` (anything with a
+            ``config`` and either ``forward(ids, kv_caches, start_pos)`` or ``encode``/``decode``).
+        sampler: Token sampler; defaults to ``Sampler()`` (temperature 1).
+        eos_token_id: Stop token; generation stops early once every row emitted it.
+        bos_token_id: Decoder start token (required for encoder-decoder models).
+        pad_token_id: Filler after EOS; defaults to ``model.config.pad_token_id``.
     """
 
     def __init__(
@@ -31,6 +46,20 @@ class Generator:
 
     @torch.no_grad()
     def generate(self, input_ids: torch.Tensor, max_new_tokens: int = 50, use_cache: bool = True) -> torch.Tensor:
+        """Generate up to ``max_new_tokens`` tokens (model is put in eval mode temporarily).
+
+        Args:
+            input_ids: ``(batch, seq)`` prompt (decoder-only) or source ids (seq2seq).
+            max_new_tokens: Maximum number of tokens to append.
+            use_cache: Use KV caching (faster; same result).
+
+        Returns:
+            ``(batch, seq + n)`` for decoder-only, ``(batch, 1 + n)`` for seq2seq, ``n <= max_new_tokens``.
+
+        Raises:
+            ValueError: If the total length exceeds ``config.max_seq_len`` or ``bos_token_id``
+                is missing for a seq2seq model.
+        """
         was_training = self.model.training
         self.model.eval()
         try:

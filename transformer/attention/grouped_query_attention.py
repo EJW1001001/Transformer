@@ -1,7 +1,19 @@
+"""Grouped-query attention (Ainslie et al., 2023)."""
+
 from .multi_head_attention import MultiHeadAttention
 
 
 class GroupedQueryAttention(MultiHeadAttention):
+    """Explicit GQA module: :class:`MultiHeadAttention` with strictly fewer K/V heads than Q heads.
+
+    The model blocks use ``MultiHeadAttention`` subclasses with ``config.n_kv_heads`` directly;
+    this class exists as a self-documenting standalone entry point and enforces
+    ``n_kv_heads < n_heads``. Input/output shapes are the same as ``MultiHeadAttention``.
+
+    Raises:
+        ValueError: If ``n_kv_heads >= n_heads`` or ``n_heads % n_kv_heads != 0``.
+    """
+
     def __init__(
         self,
         d_model: int,

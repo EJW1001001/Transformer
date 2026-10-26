@@ -1,3 +1,5 @@
+"""Weight initialization and parameter counting helpers."""
+
 import torch
 import torch.nn as nn
 
@@ -31,4 +33,5 @@ def init_weights(model: nn.Module, config: TransformerConfig, n_blocks: int) -> 
 
 
 def count_parameters(model: nn.Module) -> int:
+    """Number of trainable parameters (tied weights are counted once)."""
     return sum(p.numel() for p in model.parameters() if p.requires_grad)

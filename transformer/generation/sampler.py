@@ -1,3 +1,5 @@
+"""Next-token sampling strategies."""
+
 from typing import Optional
 
 import torch
@@ -5,7 +7,16 @@ import torch.nn.functional as F
 
 
 class Sampler:
-    """temperature == 0 means greedy decoding."""
+    """Greedy, temperature, top-k and nucleus (top-p) sampling.
+
+    ``temperature == 0`` means greedy decoding. Top-k is applied before top-p; the
+    highest-probability token is always kept by top-p.
+
+    Args:
+        temperature: Logit divisor (``0`` = argmax).
+        top_k: Keep only the ``top_k`` highest logits.
+        top_p: Keep the smallest set of tokens whose cumulative probability exceeds ``top_p``.
+    """
 
     def __init__(self, temperature: float = 1.0, top_k: Optional[int] = None, top_p: Optional[float] = None):
         if temperature < 0:
@@ -19,6 +30,7 @@ class Sampler:
         self.top_p = top_p
 
     def __call__(self, logits: torch.Tensor) -> torch.Tensor:
+        """``(batch, vocab_size)`` logits -> ``(batch, 1)`` sampled token ids."""
         if self.temperature == 0:
             return logits.argmax(dim=-1, keepdim=True)
 

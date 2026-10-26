@@ -1,3 +1,5 @@
+"""Dataset-level evaluation loop."""
+
 from typing import Iterable, Optional
 
 import torch
@@ -19,6 +21,7 @@ class Evaluator:
 
     @torch.no_grad()
     def evaluate(self, dataloader: Iterable) -> dict:
+        """Return ``{"loss", "perplexity", "accuracy"}`` averaged over all non-pad target tokens."""
         self.model.eval()
         pad_id = self.loss_fn.pad_token_id
         total_loss = 0.0

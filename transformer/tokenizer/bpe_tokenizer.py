@@ -1,3 +1,5 @@
+"""Byte-level BPE tokenizer (GPT-2 style), implemented with the standard library only."""
+
 import json
 import numbers
 import re
@@ -17,12 +19,14 @@ class BPEVocabulary(Vocabulary):
         self.token_bytes: List[bytes] = [t.encode("utf-8") for t in self.special_tokens]
 
     def reset(self, merges: List[Tuple[int, int]]) -> None:
+        """Rebuild ``token_bytes`` as specials + 256 single bytes + one entry per merge."""
         self.token_bytes = self.token_bytes[: len(self.special_tokens)]
         self.token_bytes += [bytes([b]) for b in range(256)]
         for a, b in merges:
             self.token_bytes.append(self.token_bytes[a] + self.token_bytes[b])
 
     def decode(self, idx: int) -> str:
+        """Best-effort string for a single id (invalid UTF-8 becomes U+FFFD)."""
         if 0 <= idx < len(self.token_bytes):
             return self.token_bytes[idx].decode("utf-8", errors="replace")
         return "<unk>"
@@ -32,7 +36,18 @@ class BPEVocabulary(Vocabulary):
 
 
 class BPETokenizer:
-    """Byte-level BPE tokenizer with GPT-2-style pre-tokenization (stdlib only)."""
+    """Byte-level BPE tokenizer with GPT-2-style pre-tokenization (stdlib only).
+
+    Id layout: special tokens first, then the 256 raw bytes, then one id per learned merge.
+    Because every byte has an id, any string round-trips exactly
+    (``decode(encode(text)) == text``) and ``<unk>`` is never produced. Text is first split
+    by a GPT-2-like regex so merges never cross word/number/punctuation boundaries; literal
+    special-token strings in the input map to their special ids.
+
+    Args:
+        special_tokens: Defaults to ``<pad>, <unk>, <bos>, <eos>``.
+        merges: Pre-learned merge list (as produced by :meth:`train` / :meth:`save`).
+    """
 
     def __init__(self, special_tokens: Optional[List[str]] = None, merges: Optional[List[Tuple[int, int]]] = None):
         self.vocabulary = BPEVocabulary(special_tokens)
@@ -65,6 +80,15 @@ class BPETokenizer:
         return out
 
     def train(self, corpus: List[str], vocab_size: int) -> "BPETokenizer":
+        """Learn merges until the vocabulary reaches ``vocab_size`` or no pair is left.
+
+        Pair counts are updated incrementally (only words containing the merged pair are
+        revisited). Ties are broken by smallest pair ids, so training is deterministic.
+        Any previously learned merges are discarded.
+
+        Raises:
+            ValueError: If ``vocab_size`` < number of special tokens + 256.
+        """
         base = self._num_special + 256
         if vocab_size < base:
             raise ValueError(f"vocab_size must be at least {base} (special tokens + 256 bytes), got {vocab_size}")
@@ -119,6 +143,13 @@ class BPETokenizer:
         return ids
 
     def encode(self, text: str, add_special_tokens: bool = True, max_length: Optional[int] = None) -> List[int]:
+        """Text -> ids, applying merges in rank order within each pre-token.
+
+        Args:
+            text: Any Unicode string.
+            add_special_tokens: Wrap with ``<bos>`` / ``<eos>``.
+            max_length: Truncate so the result (including specials) has at most this many ids.
+        """
         ids: List[int] = []
         for piece in self._special_pattern.split(text):
             if piece in self.vocabulary.token_to_id:
@@ -141,6 +172,10 @@ class BPETokenizer:
         return [ids + [self.vocabulary.pad_id] * (width - len(ids)) for ids in batch]
 
     def decode(self, ids: List[int], skip_special_tokens: bool = True) -> str:
+        """Ids -> text by concatenating bytes and decoding UTF-8.
+
+        Non-integer or out-of-range ids are skipped; incomplete UTF-8 becomes U+FFFD.
+        """
         skipped = {self.vocabulary.pad_id, self.vocabulary.bos_id, self.vocabulary.eos_id}
         token_bytes = self.vocabulary.token_bytes
         out = bytearray()
@@ -153,12 +188,14 @@ class BPETokenizer:
         return out.decode("utf-8", errors="replace")
 
     def save(self, path: str):
+        """Write special tokens and merges as JSON."""
         data = {"special_tokens": self.vocabulary.special_tokens, "merges": [list(m) for m in self.merges]}
         with open(path, "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False)
 
     @classmethod
     def load(cls, path: str) -> "BPETokenizer":
+        """Load a tokenizer written by :meth:`save`."""
         with open(path, encoding="utf-8") as f:
             data = json.load(f)
         return cls(data["special_tokens"], [tuple(m) for m in data["merges"]])

@@ -1,9 +1,43 @@
+"""Single dataclass holding every architecture hyper-parameter."""
+
 from dataclasses import dataclass
 from typing import Optional
 
 
 @dataclass
 class TransformerConfig:
+    """Hyper-parameters shared by all model classes.
+
+    The same config builds a classic post-2017 Transformer (sinusoidal PE, LayerNorm, GELU)
+    or a modern LLaMA-style stack (``position_encoding="rotary"``, ``norm_type="rmsnorm"``,
+    ``activation="swiglu"``, ``n_kv_heads < n_heads``). All blocks are pre-norm.
+
+    Attributes:
+        vocab_size: Size of the token vocabulary (shared by source and target).
+        d_model: Residual stream width.
+        n_layers: Number of encoder layers (also decoder layers unless ``n_decoder_layers`` is set).
+        n_decoder_layers: Number of decoder layers; defaults to ``n_layers``.
+        n_heads: Number of query heads; must divide ``d_model``.
+        n_kv_heads: Number of key/value heads (GQA/MQA); defaults to ``n_heads``; must divide it.
+        d_ff: Hidden width of the feed-forward network.
+        max_seq_len: Maximum sequence length (positional table and generation limit).
+        dropout: Residual / embedding / FFN dropout.
+        attention_dropout: Dropout on attention weights.
+        activation: ``"gelu"``, ``"relu"`` or ``"swiglu"``.
+        norm_type: ``"layernorm"`` or ``"rmsnorm"``.
+        norm_eps: Epsilon of the normalization layers.
+        position_encoding: ``"sinusoidal"`` (added to embeddings), ``"rotary"`` (applied to Q/K
+            in self-attention) or ``"none"``.
+        use_bias: Bias in linear layers and LayerNorm.
+        tie_embeddings: Share the token embedding with the LM head (and, for seq2seq, between
+            source and target embeddings).
+        pad_token_id: Padding id; its embedding row is zero and it is ignored by the loss.
+        rope_theta: RoPE base frequency.
+
+    Raises:
+        ValueError: On inconsistent head counts or unknown option strings.
+    """
+
     vocab_size: int = 32000
     d_model: int = 512
     n_layers: int = 6
@@ -41,4 +75,5 @@ class TransformerConfig:
 
     @property
     def head_dim(self) -> int:
+        """Per-head dimension, ``d_model // n_heads``."""
         return self.d_model // self.n_heads

@@ -1,3 +1,5 @@
+"""Builds the feed-forward network selected by the config."""
+
 import torch.nn as nn
 
 from ..config.transformer_config import TransformerConfig
@@ -6,6 +8,7 @@ from .swiglu import SwiGLU
 
 
 def build_ffn(config: TransformerConfig) -> nn.Module:
+    """Return :class:`SwiGLU` for ``activation="swiglu"``, else a GELU/ReLU :class:`FeedForward`."""
     if config.activation == "swiglu":
         return SwiGLU(config.d_model, config.d_ff, dropout=config.dropout, bias=config.use_bias)
     return FeedForward(
