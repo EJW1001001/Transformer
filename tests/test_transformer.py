@@ -4,7 +4,7 @@ import pytest
 import torch
 import torch.nn as nn
 
-from transformer import EncoderDecoderModel, EncoderOnlyModel, GPT, Transformer, TransformerConfig
+from transformer import GPT, EncoderDecoderModel, EncoderOnlyModel, Transformer, TransformerConfig
 from transformer.attention import GroupedQueryAttention
 from transformer.embeddings import RotaryPositionalEmbedding
 from transformer.evaluation import Evaluator, Metrics

@@ -1,4 +1,4 @@
-from .encoder_block import EncoderBlock
 from .encoder import Encoder
+from .encoder_block import EncoderBlock
 
 __all__ = ["EncoderBlock", "Encoder"]

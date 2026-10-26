@@ -3,9 +3,9 @@ from typing import Iterable, Optional
 import torch
 import torch.nn as nn
 
-from .metrics import Metrics
 from ..training.batch import forward_batch
 from ..training.loss import Loss
+from .metrics import Metrics
 
 
 class Evaluator:

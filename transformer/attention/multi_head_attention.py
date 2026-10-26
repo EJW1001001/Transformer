@@ -2,9 +2,9 @@ from typing import Optional, Tuple
 
 import torch
 
+from ..embeddings.rotary_positional_embedding import RotaryPositionalEmbedding
 from .attention import Attention
 from .scaled_dot_product_attention import ScaledDotProductAttention
-from ..embeddings.rotary_positional_embedding import RotaryPositionalEmbedding
 
 
 class MultiHeadAttention(Attention):

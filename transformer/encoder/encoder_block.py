@@ -3,10 +3,10 @@ from typing import Optional
 import torch
 import torch.nn as nn
 
-from ..config.transformer_config import TransformerConfig
 from ..attention.self_attention import SelfAttention
-from ..normalization.factory import build_norm
+from ..config.transformer_config import TransformerConfig
 from ..feed_forward.factory import build_ffn
+from ..normalization.factory import build_norm
 
 
 class EncoderBlock(nn.Module):

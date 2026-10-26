@@ -1,6 +1,6 @@
 import torch
 
-from transformer import TransformerConfig, GPT, Transformer
+from transformer import GPT, Transformer, TransformerConfig
 from transformer.generation import Generator, Sampler
 
 

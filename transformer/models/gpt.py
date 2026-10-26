@@ -4,8 +4,8 @@ import torch
 import torch.nn as nn
 
 from ..config.transformer_config import TransformerConfig
-from .decoder_only_model import DecoderOnlyModel
 from ..output.lm_head import LMHead
+from .decoder_only_model import DecoderOnlyModel
 from .utils import init_weights
 
 

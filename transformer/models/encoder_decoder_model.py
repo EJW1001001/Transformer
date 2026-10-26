@@ -4,10 +4,10 @@ import torch
 import torch.nn as nn
 
 from ..config.transformer_config import TransformerConfig
-from ..embeddings.token_embedding import TokenEmbedding
-from ..embeddings.factory import build_positional_encoding
-from ..encoder.encoder import Encoder
 from ..decoder.decoder import Decoder
+from ..embeddings.factory import build_positional_encoding
+from ..embeddings.token_embedding import TokenEmbedding
+from ..encoder.encoder import Encoder
 from .utils import init_weights
 
 
