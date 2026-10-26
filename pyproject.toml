@@ -5,8 +5,26 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "transformer"
 version = "0.1.0"
+description = "A from-scratch Transformer (encoder, decoder, GPT, seq2seq) in PyTorch"
+readme = "README.md"
 requires-python = ">=3.9"
 dependencies = ["torch>=2.0.0"]
 
 [tool.setuptools.packages.find]
 include = ["transformer*"]
+
+[project.optional-dependencies]
+# numpy is only needed by one regression test (decoding numpy integer ids).
+dev = ["pytest>=7", "numpy", "ruff>=0.4"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py39"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "C4", "SIM"]
+# Keep typing.Optional/List annotations: the package supports Python 3.9.
+ignore = ["UP006", "UP007", "UP035", "UP045", "C408"]  # C408: dict(...) reads better for configs
